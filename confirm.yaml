@@ -1,0 +1,126 @@
+name: Confirm Workflow
+
+on: 
+  push:
+    branches:
+      - main
+
+jobs:
+  confirm-job:
+    runs-on: ubuntu-latest
+    env:
+      JOB_LEVEL_VAR: "available-to-all-steps"
+    steps:
+      - name: echo confirm
+        run: echo "confirmation of push to main repo"
+
+      - name: Display GitHub Variables
+        run: |
+          echo "Repository: ${{ github.repository }}"
+          echo "Actor: ${{ github.actor }}"
+          echo "Ref: ${{ github.ref }}"
+          echo "SHA: ${{ github.sha }}"
+          echo "Workflow: ${{ github.workflow }}"
+          echo "Run ID: ${{ github.run_id }}"
+          echo "Run Number: ${{ github.run_number }}"
+
+      - name: Use Secrets and Variables
+        run: |
+          echo "Variable: ${{ vars.MY_VARIABLE }}"
+          echo "Secret: ${{ secrets.MY_SECRET }}"
+
+      - name: Built in System Environment Variables
+        run: |
+          echo "HOME: $HOME"
+          echo "PATH: $PATH"
+          echo "USER: $USER"
+          echo "PWD: $PWD"
+
+      - name: Custom Environment Variables
+        env:
+          OKL_VAR: "Okino is Awesome-Sauce"
+          MAN_VAR: "He'd the Man-Hour"
+        run: |
+          echo "Custom: $OKL_VAR"
+          echo "Another: $MAN_VAR"
+
+      - name: Set Environment Variable
+        run: |
+          echo "OKL_VALUE=test123" >> $GITHUB_ENV
+      
+      - name: Use Environment Variable
+        run: |
+          echo "Value: $OKL_VALUE"
+
+      - name: Use Job-Level Variable
+        run: echo "$JOB_LEVEL_VAR"
+
+      - name: Set Step Output
+        id: step1
+        run: |
+          echo "message=Hello from step 1" >> $GITHUB_OUTPUT
+          echo "timestamp=$(date)" >> $GITHUB_OUTPUT
+
+      - name: Use Step Output
+        run: |
+          echo "Message: ${{ steps.step1.outputs.message }}"
+          echo "Timestamp: ${{ steps.step1.outputs.timestamp }}"
+
+      - name: Create File
+        run: |
+          echo "Important data" > gitworkflow-data.txt
+      
+      - name: Read File
+        run: |
+          cat gitworkflow-data.txt
+          DATA=$(cat gitworkflow-data.txt)
+          echo "Data: $DATA"
+
+          - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      
+      - name: Make Changes
+        run: |
+          echo "New content" >> gitworkflow-file.txt
+          git add gitworkflow-file.txt
+          git commit -m "Update file from workflow"
+          git push
+            - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.PAT_TOKEN }}
+          fetch-depth: 0
+      
+      - name: Configure Git
+        run: |
+          git config user.name "okinoleiba"
+          git config user.email "okino.leiba@yahoo.com"
+      
+      - name: Commit and Push
+        run: |
+          git add .
+          git commit -m "Automated commit from workflow"
+          git push origin main
+
+  output-job:
+    runs-on: ubuntu-latest
+    outputs:
+      job_message: ${{ steps.set-output.outputs.message }}
+    steps:
+      - name: Set Output
+        id: set-output
+        run: echo "message=Hello from job" >> $GITHUB_OUTPUT
+
+  input-job:
+    needs: output-job
+    runs-on: ubuntu-latest
+    steps:
+      - name: Use Output
+        run: echo "${{ needs.output-job.outputs.job_message }}"  
